@@ -1,0 +1,4 @@
+dist/
+*.exe
+settings.ini
+log.txt
