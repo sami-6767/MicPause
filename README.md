@@ -58,10 +58,10 @@ Click the orange icon near the clock (it may be under the `^` arrow) to open the
 Join with the meeting tab in front. To add another call site, edit the `calls=` line in `settings.ini`
 (start of the window title, or `*text` for anywhere in it), then restart MicPause.
 
-**Recordings are left alone.** While a recording app uses the mic (Cap, OBS, Snipping Tool, Sound Recorder,
-Camera, Game Bar, Camtasia, Audacity, Loom and similar), nothing is muted. To add one, edit the `recorders=` line
-in `settings.ini`, then restart MicPause. Recording websites inside a browser are not recognised: turn off
-**Enabled** while you use them.
+**Recording does not trigger it.** Cap, OBS, Snipping Tool, Sound Recorder, Camera, Game Bar, Camtasia,
+Audacity, Loom and similar can use the mic without anything being muted. If you dictate in another app
+while recording, the sound still mutes as usual (so your recording of PC sound is silent for that moment).
+To add a recording app, edit the `recorders=` line in `settings.ini`, then restart MicPause.
 
 Closing the window keeps it running. To quit, right-click the icon > **Exit**.
 

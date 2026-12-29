@@ -14,7 +14,7 @@ using Windows.Media.Control;
 
 static class MicPause
 {
-    public const string Version = "1.4.0";
+    public const string Version = "1.4.1";
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\MicPause";
 
@@ -29,7 +29,7 @@ static class MicPause
     public static volatile string Status = "Waiting for your mic";
     public static volatile bool Talking = false;
     static volatile bool quit = false;
-    // Recording apps (.exe names, "name*" matches the start). While one of them uses the mic, nothing is muted.
+    // Recording apps (.exe names, "name*" matches the start). Their own mic use never mutes anything; other apps still do.
     public static volatile string[] Recorders = { "cap.exe", "cap-cli.exe", "cap-muxer.exe", "obs64.exe", "obs32.exe",
         "snippingtool.exe", "voicerecorder.exe", "soundrec.exe", "windowscamera.exe", "gamebar.exe", "broadcastdvrserver.exe",
         "camtasia*", "camrec*", "bdcam.exe", "sharex.exe", "ffmpeg.exe", "audacity.exe", "loom.exe", "resolve.exe" };
@@ -370,10 +370,10 @@ static class MicPause
 
     static void Watch()
     {
-        bool active = false, inCall = false, recording = false;
+        bool active = false, inCall = false;
         // Apps already holding the mic at launch are usually always-on tools: skip until they release it.
         HashSet<string> stale = null;
-        Predicate<string> counts = x => !stale.Contains(x) && !Ignored(x);
+        Predicate<string> counts = x => !stale.Contains(x) && !Ignored(x) && !IsRecorder(x);
 
         while (!quit)
         {
@@ -386,21 +386,18 @@ static class MicPause
                 // Once a call is seen it stays a call until the mic is released, even if you switch tabs.
                 if (!micOn) inCall = false;
                 else if (!inCall && CallWindowOpen()) { inCall = true; Log("call detected, sound left on"); }
-                bool wasRecording = recording;
-                recording = apps.Exists(IsRecorder);
-                if (recording && !wasRecording) Log("recording detected, sound left on");
-                bool now = Enabled && micOn && !inCall && !recording;
+                bool now = Enabled && micOn && !inCall;
 
                 if (!now && !active && apps.Count == 0) paths.Clear(); // process ids get reused
                 if (now && !active) { active = true; Silence(apps.FindAll(counts)); }
                 else if (!now && active)
                 {
                     if (!quit && Enabled) Thread.Sleep(400); // ride out quick mic restarts
-                    if (quit || !Enabled || inCall || recording || !MicApps(true).Exists(counts)) { active = false; Restore(); }
+                    if (quit || !Enabled || inCall || !MicApps(true).Exists(counts)) { active = false; Restore(); }
                 }
                 Talking = active;
                 if (!Enabled) Status = "Turned off";
-                else if (!active) Status = recording ? "Recording: sound stays on" : inCall ? "In a call: sound stays on" : "Waiting for your mic";
+                else if (!active) Status = inCall ? "In a call: sound stays on" : "Waiting for your mic";
             }
             catch (Exception e) { Log("error: " + e.Message); managers = null; paths.Clear(); }
 
